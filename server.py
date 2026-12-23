@@ -33,7 +33,8 @@ class Handler(SimpleHTTPRequestHandler):
     global active
     if self.headers.get('Host')!=host or self.headers.get('Origin')!='http://'+host:
         return self.send_error(403)
-    if not re.fullmatch('/import/(?:fast/)?[a-zA-Z0-9_-]{11}',self.path):
+    match=re.fullmatch(r'/import/(?:fast/)?(?:vimeo/([0-9]{1,12})|([a-zA-Z0-9_-]{11}))',self.path)
+    if not match:
         return self.send_error(400)
     if not lock.acquire(False): return self.send_error(409)
     try:
@@ -44,9 +45,11 @@ class Handler(SimpleHTTPRequestHandler):
             if self.path.startswith('/import/fast/'):
                 quality=('b[ext=mp4][vcodec^=avc1][height<=480][protocol=https]/'
                          'bv[height<=480][vcodec^=avc1]+ba[ext=m4a]/'+quality)
+            if match[1]:
+                quality=quality.replace('ba[ext=m4a]', 'ba[ext=mp4]')
             (Path(folder)/'ffmpeg').symlink_to(imageio_ffmpeg.get_ffmpeg_exe())
             cmd=[sys.executable,str(Path(__file__).with_name('download.py')),folder,quality,
-                 'https://www.youtube.com/watch?v='+self.path[-11:]]
+                 'https://player.vimeo.com/video/'+match[1] if match[1] else 'https://www.youtube.com/watch?v='+match[2]]
             result=subprocess.run(cmd,timeout=3600)
             if result.returncode or not out.exists(): return self.send_error(422)
             self.send_response(200)
