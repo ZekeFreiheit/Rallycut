@@ -231,3 +231,5 @@ window.rallyStats={
  }
 }
 })()
+
+if(location.hash==="#ytUrl"){document.getElementById("ytUrl").focus()}
