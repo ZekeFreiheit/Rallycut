@@ -39,7 +39,7 @@ if(location.origin!=='http://127.0.0.1:8765'){
  const note=document.createElement('small')
  note.style.cssText='grid-column:1/-1;margin-top:8px;color:var(--sub)'
  note.append(message,' ',guide)
- el('yt').append(note)
+ el('courtFoot').prepend(note)
  button.textContent=({ja:'ローカルで開く ↗',ko:'로컬 앱에서 열기 ↗','zh-CN':'在本机打开 ↗','zh-Hant':'在本機開啟 ↗'})[document.documentElement.lang]||'Open in local app ↗'
  el('yt').onsubmit=event=>{
   event.preventDefault()
