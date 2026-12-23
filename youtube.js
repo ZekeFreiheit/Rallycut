@@ -45,6 +45,16 @@ try{
  if(saved==='fast'||saved==='sharp')choices.value=saved
 }catch{}
 quality.addEventListener('change',saveQuality)
+const incoming=location.hash.match(/^#(?:youtube=([a-zA-Z0-9_-]{11})|vimeo=(\d{1,12}))(?:&quality=(fast|sharp))?$/)
+if(incoming){
+ if(incoming[3]){
+  choices.value=incoming[3]
+  saveQuality()
+ }
+ url.value=incoming[2]?'https://vimeo.com/'+incoming[2]:'https://www.youtube.com/watch?v='+incoming[1]
+ history.replaceState(null,'',location.pathname+location.search)
+
+}
 if(!['http://127.0.0.1:8765','http://127.0.0.1:8766'].includes(location.origin)){
  const [message,action]=({
  ja:['YouTubeやVimeoの動画を取り込むには、パソコンでRallycutを起動してください。','設定手順を見る'],
@@ -62,6 +72,40 @@ if(!['http://127.0.0.1:8765','http://127.0.0.1:8766'].includes(location.origin))
  note.style.cssText='grid-column:1/-1;margin-top:8px;color:var(--sub)'
  note.append(message,' ',guide)
  el('courtFoot').prepend(note)
+ const mobile=/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) ||
+  (navigator.platform==='MacIntel' && navigator.maxTouchPoints>1)
+ if(mobile){
+  const [heading,info,send,copied]=({
+   ja:['パソコンで開く','スマホでは動画ファイルを選択してください。リンクの解析にはパソコン版が必要です。','リンクを共有','リンクをコピーしました'],
+   ko:['컴퓨터에서 열기','휴대폰에서는 영상 파일을 선택하세요. 링크 분석은 컴퓨터용 앱이 필요합니다.','링크 공유','링크 복사됨'],
+   'zh-CN':['在电脑上打开','手机上请选择视频文件。链接分析需要在电脑上运行 Rallycut。','分享链接','链接已复制'],
+   'zh-Hant':['在電腦上開啟','手機上請選擇影片檔案。連結分析需要在電腦上執行 Rallycut。','分享連結','連結已複製']
+  })[document.documentElement.lang]||['Continue on desktop','Choose a video file to analyze on this phone. YouTube and Vimeo links require Rallycut on a computer.','Share desktop link','Desktop link copied']
+  el('yt').before(el('drop'))
+  document.querySelector('#yt h2 label').textContent=heading
+  const help=document.createElement('small')
+  help.textContent=info
+  help.style.cssText='display:block;color:#dce5ff;margin:0 0 12px;font-size:14px;line-height:1.45'
+  url.before(help)
+  note.replaceChildren(guide)
+  button.textContent=send
+  el('yt').onsubmit=async event=>{
+   event.preventDefault()
+   let id
+   try{id=videoLink(url.value.trim())}catch{status.textContent=words[4];return}
+   const target=new URL(location.pathname,location.origin)
+   target.hash=(id.startsWith('vimeo/')?'vimeo='+id.slice(6):'youtube='+id)+'&quality='+resolution()
+   status.textContent=''
+   try{
+    if(navigator.share){await navigator.share({title:'Rallycut',url:target.href});return}
+    await navigator.clipboard.writeText(target.href)
+    status.textContent=copied
+   }catch(error){
+    if(error.name!=='AbortError')window.prompt(send,target.href)
+   }
+  }
+  return
+ }
  button.textContent=({ja:'ローカルで開く ↗',ko:'로컬 앱에서 열기 ↗','zh-CN':'在本机打开 ↗','zh-Hant':'在本機開啟 ↗'})[document.documentElement.lang]||'Open in local app ↗'
  el('yt').onsubmit=event=>{
   event.preventDefault()
@@ -72,16 +116,7 @@ if(!['http://127.0.0.1:8765','http://127.0.0.1:8766'].includes(location.origin))
  }
  return
 }
-const incoming=location.hash.match(/^#(?:youtube=([a-zA-Z0-9_-]{11})|vimeo=(\d{1,12}))(?:&quality=(fast|sharp))?$/)
-if(incoming){
- if(incoming[3]){
-  choices.value=incoming[3]
-  saveQuality()
- }
- url.value=incoming[2]?'https://vimeo.com/'+incoming[2]:'https://www.youtube.com/watch?v='+incoming[1]
- history.replaceState(null,'',location.pathname+location.search)
- button.focus()
-}
+if(incoming)button.focus()
 el('yt').onsubmit=async event=>{
  event.preventDefault()
  let id

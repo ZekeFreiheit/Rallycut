@@ -6,6 +6,10 @@ Turn a fixed-camera volleyball match into highlights. Review detected rallies, t
 
 Open [Rallycut](https://zekefreiheit.github.io/Rallycut/) in a recent desktop Chrome browser and choose a MOV or MP4. Video analysis happens on your device. For best results, keep both teams and the net in view.
 
+## On a phone
+
+Use **Choose video** for a supported MOV or MP4 on your device. For YouTube or Vimeo, **Share desktop link** creates a Rallycut link with the video ID and quality choice. Send it to your computer and open it there. The computer needs the local importer below. The share link does not contain the video itself.
+
 ## Import a public video
 
 Install Python 3.11 or later and Node.js 22 or later. Download the repository as a ZIP and unzip it. On macOS, run `zsh "Start Rallycut.command"` in the project folder. Alternatively, on macOS or Linux run
