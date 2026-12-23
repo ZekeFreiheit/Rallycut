@@ -8,6 +8,8 @@ Open [Rallycut](https://zekefreiheit.github.io/Rallycut/) in a recent desktop Ch
 
 ## On a phone
 
+The shared site URL automatically redirects phones and tablets to the mobile page (`?view=mobile`). Desktop browsers open the desktop page.
+
 Use **Choose video** for a supported MOV or MP4 on your device. For YouTube or Vimeo, **Share desktop link** creates a Rallycut link with the video ID and quality choice. Send it to your computer and open it there. The computer needs the local importer below. The share link does not contain the video itself.
 
 ## Import a public video

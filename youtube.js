@@ -55,7 +55,8 @@ if(incoming){
  history.replaceState(null,'',location.pathname+location.search)
 
 }
-if(!['http://127.0.0.1:8765','http://127.0.0.1:8766'].includes(location.origin)){
+const mobile=document.documentElement.dataset.view==='mobile'
+if(mobile||!['http://127.0.0.1:8765','http://127.0.0.1:8766'].includes(location.origin)){
  const [message,action]=({
  ja:['YouTubeやVimeoの動画を取り込むには、パソコンでRallycutを起動してください。','設定手順を見る'],
  ko:['YouTube 또는 Vimeo 영상을 가져오려면 컴퓨터에서 Rallycut을 실행하세요.','설치 방법 보기'],
@@ -72,8 +73,6 @@ if(!['http://127.0.0.1:8765','http://127.0.0.1:8766'].includes(location.origin))
  note.style.cssText='grid-column:1/-1;margin-top:8px;color:var(--sub)'
  note.append(message,' ',guide)
  el('courtFoot').prepend(note)
- const mobile=/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) ||
-  (navigator.platform==='MacIntel' && navigator.maxTouchPoints>1)
  if(mobile){
   const [heading,info,send,copied]=({
    ja:['パソコンで開く','スマホでは動画ファイルを選択してください。リンクの解析にはパソコン版が必要です。','リンクを共有','リンクをコピーしました'],
