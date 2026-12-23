@@ -73,23 +73,46 @@ el('yt').onsubmit=async event=>{
  if(button.disabled)return
  quality.disabled=button.disabled=url.disabled=el('pick').disabled=true
  button.textContent=words[5]
- const began=Date.now()
- let bytes=0,done=false
- async function update(){
-  status.textContent=words[6].replace('{s}',Math.floor((Date.now()-began)/1000))+(bytes?' · '+(bytes/1000000).toFixed(1)+' MB':'')
-  try{
-   const progress=await fetch('/progress',{headers:{'X-Rallycut':'1'}})
-   if(progress.ok&&!done)bytes=Number(await progress.text())
-  }catch{}
+ const labels=({
+  ja:['動画を確認中…','ダウンロード中','残り約','計算中…','動画を準備中…'],
+  ko:['영상 확인 중…','다운로드 중','남은 시간 약','계산 중…','영상 준비 중…'],
+  'zh-CN':['正在检查视频…','正在下载','预计剩余','估算中…','正在准备视频…'],
+  'zh-Hant':['正在檢查影片…','正在下載','預計剩餘','估算中…','正在準備影片…']
+ })[document.documentElement.lang]||['Checking video…','Downloading','Time left ≈','Estimating…','Preparing video…']
+ const panel=el('fetchPanel'),bar=el('fetchBar')
+ status.textContent=''
+ panel.hidden=false
+ let done=false,timer
+ function show(p){
+  el('fetchLabel').textContent=p.complete?labels[4]:p.downloaded?labels[1]:labels[0]
+  if(Number.isFinite(p.percent))bar.value=p.percent
+  else bar.removeAttribute('value')
+  el('fetchPercent').textContent=bar.hasAttribute('value')?bar.value+'%':''
+  el('fetchSize').textContent=p.downloaded?(p.downloaded/1e6).toFixed(1)+' MB':''
+  const t=p.eta
+  const clock=Number.isFinite(t)?[...(t>=3600?[Math.floor(t/3600)]:[]),Math.floor(t/60)%60,t%60].map(n=>String(n).padStart(2,'0')).join(':'):''
+  el('fetchETA').textContent=p.complete?'':clock?labels[2]+' '+clock:labels[3]
  }
- update()
- const timer=setInterval(update,1000)
+ async function update(){
+  try{
+   const response=await fetch('/progress',{headers:{'X-Rallycut':'1'}})
+   if(response.ok){
+    const snapshot=await response.json()
+    if(!done)show(snapshot)
+   }
+  }catch{}
+  if(!done)timer=setTimeout(update,450)
+ }
+ show({})
+ timer=setTimeout(update,200)
  try{
  const res=await fetch('/import/'+quality.value+id,{method:'POST'})
  if(!res.ok){
  status.textContent=res.status===409?words[7]:words[8]
  return
  }
+ done=true
+ show({complete:true,percent:100,downloaded:Number(res.headers.get('Content-Length'))})
  const blob=await res.blob()
  const data=new DataTransfer()
  data.items.add(new File([blob],id+'.mp4',{type:'video/mp4',lastModified:0}))
@@ -98,153 +121,9 @@ el('yt').onsubmit=async event=>{
  el('file').dispatchEvent(new Event('change'))
  }catch{status.textContent=words[10]}
  finally{
- done=true;clearInterval(timer)
+ done=true;clearTimeout(timer);panel.hidden=true
  quality.disabled=button.disabled=url.disabled=el('pick').disabled=false
  button.textContent=words[3]
- }
-}
-})()
-
-;(()=>{
-const $=id=>document.getElementById('rs'+id)
-const codes={Serve:['Ace','In','Error'],Receive:['3','2','1','0'],Set:['Assist','Error'],Attack:['Killed','Defended','Blocked','Error'],Block:['Solo','Assist','Touch','Error'],Dig:['Up','Error']}
-const columns='Player SA SE SAtt Serve% Rec RE PassPts PassAvg Ast BHE K AE Att Hit% BS BA BE Dig PTS'.split(' ')
-function score(name,events){
- const count=(a,o)=>events.filter(e=>e.action===a&&(o===undefined||e.outcome===o)).length
- const ratio=(a,b,p=false)=>b?(a/b*(p?100:1)).toFixed(p?1:2)+(p?'%':''):'—'
- const sa=count('Serve','Ace'),se=count('Serve','Error'),serves=count('Serve')
- const rec=count('Receive'),pass=events.reduce((n,e)=>n+(e.action==='Receive'?Number(e.outcome):0),0)
- const k=count('Attack','Killed'),ae=count('Attack','Error')+count('Attack','Blocked'),att=count('Attack')
- const bs=count('Block','Solo'),ba=count('Block','Assist')
- return [name,sa,se,serves,ratio(serves-se,serves,true),rec,count('Receive','0'),pass,ratio(pass,rec),count('Set','Assist'),count('Set','Error'),k,ae,att,ratio(k-ae,att,true),bs,ba,count('Block','Error'),count('Dig','Up'),k+sa+bs+ba/2]
-}
-const lang=document.documentElement.lang
-const words=({
- ja:'自動集計|選手名を編集|選手|セット|全セット|ラリー|確認|記録|チーム|プレー|候補を確認し、選手と結果を指定してください。選手別の成績は記録したプレーから計算します。|候補|削除',
- ko:'자동 통계|선수 이름 편집|선수|세트|전체 세트|랠리|검토|기록|팀|플레이|후보를 검토하고 선수와 결과를 선택하세요. 기록한 플레이로 선수 통계를 계산합니다.|후보|삭제',
- 'zh-CN':'自动统计|编辑球员姓名|球员|局|全部局|回合|查看|记录|全队|动作|请确认候选动作并选择球员和结果。球员统计按已记录的动作计算。|候选|删除',
- 'zh-Hant':'自動統計|編輯球員姓名|球員|局|全部局|回合|查看|記錄|全隊|動作|請確認候選動作並選擇球員和結果。球員統計依記錄計算。|候選|刪除'
-}[lang]||'Auto stats|Edit player names|Player|Set|All sets|Rallies|Review|Log action|Team|actions|Review suggested contacts. Choose a player and outcome for each action. Only logged actions count toward player stats.|suggested|Remove').split('|')
-$('').querySelector('summary').firstChild.textContent=words[0]+' '
-$('Roster').textContent=words[1]
-$('Play').textContent='▶ '+words[6]
-$('Add').textContent='+ '+words[7]
-$('Note').textContent=words[10]
-$('Info').textContent='Hit% = (K − AE) / Att · PTS = K + SA + BS + ½ BA'
-const fill=(key,items)=>$(key).replaceChildren(...items.map((v,i)=>new Option(v,i)))
-const sets=Array.from({length:5},(_,i)=>words[3]+' '+(i+1))
-fill('Set',sets)
-fill('Filter',[words[4],...sets])
-const actions=Object.keys(codes)
-fill('Action',actions)
-const action=()=>actions[+$('Action').value]
-function outcomes(){
- fill('Outcome',codes[action()])
- $('Outcome').selectedIndex=-1
- $('Add').disabled=true
-}
-$('Action').onchange=outcomes
-$('Outcome').onchange=()=>{$('Add').disabled=$('Outcome').selectedIndex<0}
-let names,events,key,clips=[],rows=[],fallback
-const display=i=>names[i].trim()||words[2]+' '+(i+1)
-const clock=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')
-function save(){
- try{localStorage.setItem(key,JSON.stringify({names,events}))}
- catch{$('Save').textContent='Browser storage unavailable. Export CSV before leaving.'}
-}
-function roster(){
- const i=$('Player').selectedIndex
- fill('Player',names.map((_,j)=>(j+1)+' · '+display(j)))
- $('Player').selectedIndex=Math.max(0,i)
-}
-function render(){
- const f=+$('Filter').value
- const list=events.filter(e=>!f||e.set===f)
- rows=[columns,...names.map((_,i)=>score(display(i),list.filter(e=>e.player===i))),score(words[8],list)]
- $('Count').textContent=list.length+' '+words[9]
- const table=$('Table')
- table.replaceChildren()
- const head=table.createTHead(),body=table.createTBody()
- rows.forEach((r,i)=>{
-  const tr=(i?body:head).insertRow()
-  for(const value of r){
-   const cell=document.createElement(i?'td':'th')
-   cell.textContent=value
-   tr.append(cell)
-  }
- })
- $('Entries').replaceChildren(...list.slice().reverse().map(e=>{
-  const line=document.createElement('div'),remove=document.createElement('button')
-  line.className='entry'
-  line.textContent=sets[e.set-1]+' · '+clock(e.time)+' · '+display(e.player)+' · '+e.action+' / '+e.outcome
-  remove.textContent='×'
-  remove.title=words[12]
-  remove.onclick=()=>{events.splice(events.indexOf(e),1);save();render()}
-  line.append(remove)
-  return line
- }))
-}
-$('Filter').onchange=render
-function suggest(){
- const c=clips[+$('Clip').value]
- $('Action').selectedIndex=c?.hit?.kind==='spike'?3:c?.hit?.kind==='pass'?1:0
- outcomes()
-}
-$('Clip').onchange=suggest
-$('Play').onclick=()=>{
- const c=clips[+$('Clip').value],v=document.getElementById('video')
- if(!c)return
- v.currentTime=Math.max(c.start,(c.hit?.time??c.start)-1.5)
- v.play().catch(()=>{})
-}
-$('Add').onclick=()=>{
- const c=clips[+$('Clip').value]
- if(!c||$('Outcome').selectedIndex<0)return
- const v=document.getElementById('video')
- const time=v.currentTime>=c.start&&v.currentTime<c.end?v.currentTime:c.hit?.time??c.start
- events.push({set:1+ +$('Set').value,player:+$('Player').value,action:action(),outcome:codes[action()][+$('Outcome').value],time})
- $('Filter').value=$('Filter').value==='0'?'0':String(+$('Set').value+1)
- save();render();outcomes()
-}
-function download(label,data){
- const csv=data.map(row=>row.map(v=>'"'+String(v).replace(/^([\s]*[=+@-])/,"'$1").replaceAll('"','""')+'"').join(',')).join('\r\n')
- const a=document.createElement('a')
- a.href=URL.createObjectURL(new Blob(['\uFEFF',csv],{type:'text/csv;charset=utf-8'}))
- a.download='Rallycut-'+label+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)
-}
-$('CSV').onclick=()=>download('Stats-'+$('Filter').value,rows)
-$('Log').onclick=()=>download('Log',[['Set','Player','Action','Outcome','Seconds'],...events.map(e=>[e.set,display(e.player),e.action,e.outcome,e.time.toFixed(2)])])
-window.rallyStats={
- load(file){
-  key='rallycut.stats.1:'+JSON.stringify([file.name,file.size,file.lastModified])
-  let data
-  try{data=JSON.parse(localStorage.getItem(key))}catch{}
-  names=data?.names??Array.from({length:10},(_,i)=>words[2]+' '+(i+1))
-  events=data?.events??[]
-  clips=[];fallback=false
-  $('Save').textContent=''
-  $('Set').selectedIndex=$('Filter').selectedIndex=0
-  $('Names').replaceChildren(...names.map((name,i)=>{
-   const input=document.createElement('input')
-   input.value=name;input.maxLength=40;input.placeholder=words[2]+' '+(i+1)
-   input.setAttribute('aria-label',input.placeholder)
-   input.oninput=()=>{names[i]=input.value;save();roster();render()}
-   return input
-  }))
-  roster();render();outcomes()
- },
- fallback(){fallback=true},
- update(next){
-  if(!names)return
-  const prev=clips[+$('Clip').value]?.start
-  clips=next
-  const sec=clips.reduce((s,c)=>s+c.end-c.start,0)
-  $('Summary').textContent=words[5]+' '+(fallback?0:clips.length)+' · '+clock(sec)+' · '+clips.filter(c=>c.hit).length+' '+words[11]
-  fill('Clip',clips.map((c,i)=>'#'+(i+1)+' · '+clock(c.start)+' – '+clock(c.end)+(c.hit?' · '+c.hit.kind+' '+clock(c.hit.time):'')))
-  const idx=clips.findIndex(c=>c.start===prev)
-  $('Clip').selectedIndex=clips.length?Math.max(0,idx):-1
-  $('Play').disabled=!clips.length
-  if(idx<0)suggest()
  }
 }
 })()

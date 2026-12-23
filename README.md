@@ -25,11 +25,3 @@ Fast prefers a combined MP4 stream up to 480p. Sharper requests video up to 720p
 ## Credits
 
 Rallycut adapts [VolleyFlow 0.20.0](https://volleyflow-cgge.netlify.app/) by SueMarsR with a new interface, Japanese and Korean translations and local YouTube import. The original MITNC-1.0 terms, including Section 2, apply to this derivative. See [license and third-party notices](LICENSE). The optional importer uses yt-dlp and imageio-ffmpeg.
-
-## Auto stats (Beta)
-
-After analysis, expand **Auto stats** to see the kept rally count, combined duration and suggested contacts. Use **Review** to jump to a clip. Suggestions are estimates. The editor does not identify athletes, determine which team touched the ball or infer outcomes.
-
-Rename the ten player slots under **Edit player names**. Select a set, player, action and outcome, then log one action per touch. The box score updates automatically. Use the set filter for individual sets or match totals. Stats CSV exports the current view. Log CSV exports all actions. A blocked attack counts as an attack error. Points include kills, aces, solo blocks and half a point per assisted block.
-
-Names and actions stay in this browser for the matching file metadata. Removing a clip from the edit does not remove logged actions. Use × to remove an incorrect entry. Export before clearing browser data or switching devices. The hosted and local versions have separate browser storage.

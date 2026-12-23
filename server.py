@@ -19,14 +19,13 @@ class Handler(SimpleHTTPRequestHandler):
     if self.headers.get('Host')!=host or self.headers.get('X-Rallycut')!='1':
         return self.send_error(403)
     folder=active
-    size=0
+    payload=b'{}'
     if folder:
         try:
-            size=sum(p.stat().st_size for p in Path(folder).glob('match*') if not p.is_symlink())
-        except OSError: pass
-    payload=str(size).encode()
+            payload=(Path(folder)/'progress.json').read_bytes()
+        except FileNotFoundError: pass
     self.send_response(200)
-    self.send_header('Content-Type','text/plain')
+    self.send_header('Content-Type','application/json')
     self.send_header('Content-Length',str(len(payload)))
     self.end_headers()
     self.wfile.write(payload)
@@ -46,10 +45,8 @@ class Handler(SimpleHTTPRequestHandler):
                 quality=('b[ext=mp4][vcodec^=avc1][height<=480][protocol=https]/'
                          'bv[height<=480][vcodec^=avc1]+ba[ext=m4a]/'+quality)
             (Path(folder)/'ffmpeg').symlink_to(imageio_ffmpeg.get_ffmpeg_exe())
-            cmd=[sys.executable,'-m','yt_dlp','--ignore-config','--no-playlist','--js-runtimes','node',
-                '--ffmpeg-location',folder,'--merge-output-format','mp4','--match-filter','!is_live',
-                '-f',quality,'--concurrent-fragments','4',
-                '--quiet','--no-warnings','-o',str(out),'https://www.youtube.com/watch?v='+self.path[-11:]]
+            cmd=[sys.executable,str(Path(__file__).with_name('download.py')),folder,quality,
+                 'https://www.youtube.com/watch?v='+self.path[-11:]]
             result=subprocess.run(cmd,timeout=3600)
             if result.returncode or not out.exists(): return self.send_error(422)
             self.send_response(200)
