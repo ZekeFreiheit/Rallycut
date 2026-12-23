@@ -105,3 +105,11 @@ new MutationObserver(()=>{
 }).observe(list,{childList:true})
 new MutationObserver(()=>{if(studio.hidden){focusMode(false);reset()}}).observe(studio,{attributes:true,attributeFilter:['hidden']})
 })()
+
+;(()=>{
+ const all=document.getElementById('allMode')
+ const browse=document.createElement('button')
+ browse.textContent=all.textContent+' →'
+ browse.onclick=()=>{all.click();all.focus({preventScroll:true})}
+ document.getElementById('empty').append(browse)
+})()

@@ -159,3 +159,18 @@ html:not(:lang(en)) #home .entry h1 em{font-style:normal}
 }
 #home .sources #yt #linkHeading{width:100%;align-self:stretch;justify-content:flex-start;display:flex}
 #home #linkHeading label{margin:0;text-align:left}
+
+/* Keep the mode switch above the summary and filmstrip. */
+#studio #edit{grid-template-columns:minmax(0,1fr) auto}
+#studio #edit .modes{grid-column:1/-1;align-self:center;width:min(100%,470px);margin:2px auto 4px;gap:5px;padding:4px;border:1px solid #ffffff40;border-radius:10px}
+#studio #edit .modes button{min-height:48px;font-size:18px;font-weight:800;letter-spacing:-.025em;border-radius:6px;color:#f5f5ff;background:#252b41}
+#studio #edit .modes button[aria-pressed=true]{color:#161a29;background:var(--gold)}
+#studio #edit .modes svg{width:20px;height:20px}
+#edit>.line:has(#summary){justify-content:flex-start;gap:14px;flex-wrap:wrap}
+#edit:has(#empty:not([hidden])) :is(#filmNav,#highlights,#list){display:none}
+#edit #empty{text-align:center;padding:14px;color:var(--sub)}
+#empty button{display:flex;margin:8px auto 0;padding:0 18px;color:var(--gold);background:#303750;border-radius:6px}
+@media(max-width:520px){
+ #studio #edit .modes button{font-size:clamp(14px,4.2vw,17px);min-height:44px;gap:5px}
+ #studio #edit .modes svg{width:16px;height:16px}
+}
