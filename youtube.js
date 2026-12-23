@@ -23,6 +23,15 @@ document.querySelector('#drop label').setAttribute('aria-label',words[0])
 document.querySelector('#yt h2 label').textContent=words[1]
 url.placeholder=words[2]
 button.textContent=words[3]
+const quality=el('linkQuality')
+const modes=({
+ ja:['高速','プレビュー向け','高画質','SNS投稿向け'],
+ ko:['빠르게','빠른 미리보기용','선명하게','SNS 게시용'],
+ 'zh-CN':['更快','适合快速预览','更清晰','适合社交平台发布'],
+ 'zh-Hant':['更快','適合快速預覽','更清晰','適合社群分享']
+})[document.documentElement.lang]
+if(modes)quality.querySelectorAll('b,small').forEach((node,i)=>node.textContent=modes[i])
+const resolution=()=>el('yt').elements.resolution.value
 if(!['http://127.0.0.1:8765','http://127.0.0.1:8766'].includes(location.origin)){
  const [message,action]=({
  ja:['YouTubeの動画を取り込むには、パソコンでRallycutを起動してください。','設定手順を見る'],
@@ -46,22 +55,13 @@ if(!['http://127.0.0.1:8765','http://127.0.0.1:8766'].includes(location.origin))
   let id
   try{id=youtubeLink(url.value.trim())}catch{status.textContent=words[4];return}
   status.textContent=message
-  window.open('http://127.0.0.1:8765/#youtube='+id,'_blank','noopener,noreferrer')
+  window.open('http://127.0.0.1:8765/#youtube='+id+'&quality='+resolution(),'_blank','noopener,noreferrer')
  }
  return
 }
-const quality=document.createElement('select')
-quality.setAttribute('aria-label','YouTube import and export resolution')
-const modes=({ja:['高速','高画質'],ko:['빠르게','고화질'],'zh-CN':['快速','高清'],'zh-Hant':['快速','高畫質']})[document.documentElement.lang]||['Fast','Sharper']
-quality.add(new Option(modes[0]+' · 360–480p','fast/'))
-quality.add(new Option(modes[1]+' · 720p',''))
-quality.style.cssText='background:#111933;color:white;border:1px solid #ffbf62;border-radius:8px;padding:5px 8px;font-size:13px;appearance:auto'
-const label=document.createElement('label')
-label.style.cssText='display:flex;justify-content:center;align-items:center;gap:10px;margin:4px 0 10px;font-size:14px'
-label.append('YouTube · MP4',quality)
-el('courtFoot').prepend(label)
-const incoming=location.hash.match(/^#youtube=([a-zA-Z0-9_-]{11})$/)
+const incoming=location.hash.match(/^#youtube=([a-zA-Z0-9_-]{11})(?:&quality=(fast|sharp))?$/)
 if(incoming){
+ el('yt').elements.resolution.value=incoming[2]||'fast'
  url.value='https://www.youtube.com/watch?v='+incoming[1]
  history.replaceState(null,'',location.pathname+location.search)
  button.focus()
@@ -106,7 +106,7 @@ el('yt').onsubmit=async event=>{
  show({})
  timer=setTimeout(update,200)
  try{
- const res=await fetch('/import/'+quality.value+id,{method:'POST'})
+ const res=await fetch('/import/'+(resolution()==='fast'?'fast/':'')+id,{method:'POST'})
  if(!res.ok){
  status.textContent=res.status===409?words[7]:words[8]
  return

@@ -20,7 +20,7 @@ With the server running, paste a YouTube link in the public site’s link tile a
 
 ### Import speed and quality
 
-Fast prefers a combined MP4 stream up to 480p. Sharper requests video up to 720p with separate audio when available. If the preferred format is unavailable, the importer tries another compatible stream. Export resolution depends on the imported file. Choose Sharper before analysis if you need more detail. The full video downloads before analysis begins. A local MP4 skips this step.
+Choose Faster for quick previews or Sharper for social media posts. Faster prefers a combined MP4 stream up to 480p. Sharper requests video up to 720p with separate audio when available. If the preferred format is unavailable, the importer tries another compatible stream. Export resolution depends on the imported file. Choose Sharper before analysis if you need more detail. The full video downloads before analysis begins. A local MP4 skips this step.
 
 ## Credits
 
