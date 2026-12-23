@@ -38,7 +38,7 @@ if(location.origin!=='http://127.0.0.1:8765'){
  link.id='ytAnalyze'
  link.className='primary'
  link.textContent=action+' ↗'
- link.href='./README.md'
+ link.href='https://github.com/ZekeFreiheit/Rallycut#user-content-import-a-public-youtube-video'
  button.replaceWith(link)
  return
 }

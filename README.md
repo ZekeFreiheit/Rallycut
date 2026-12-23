@@ -4,7 +4,7 @@ Turn a fixed-camera volleyball match into highlights. Review detected rallies, t
 
 ## Use a video file
 
-Open the web app in a recent desktop Chrome browser and choose a MOV or MP4. Video analysis happens on your device. For best results, keep both teams and the net in view.
+Open [Rallycut](https://zekefreiheit.github.io/Rallycut/) in a recent desktop Chrome browser and choose a MOV or MP4. Video analysis happens on your device. For best results, keep both teams and the net in view.
 
 ## Import a public YouTube video
 
