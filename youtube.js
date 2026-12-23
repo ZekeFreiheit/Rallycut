@@ -79,7 +79,7 @@ if(mobile||!['http://127.0.0.1:8765','http://127.0.0.1:8766'].includes(location.
    ko:['컴퓨터에서 열기','휴대폰에서는 영상 파일을 선택하세요. 링크 분석은 컴퓨터용 앱이 필요합니다.','링크 공유','링크 복사됨'],
    'zh-CN':['在电脑上打开','手机上请选择视频文件。链接分析需要在电脑上运行 Rallycut。','分享链接','链接已复制'],
    'zh-Hant':['在電腦上開啟','手機上請選擇影片檔案。連結分析需要在電腦上執行 Rallycut。','分享連結','連結已複製']
-  })[document.documentElement.lang]||['Continue on desktop','Choose a video file to analyze on this phone. YouTube and Vimeo links require Rallycut on a computer.','Share desktop link','Desktop link copied']
+  })[document.documentElement.lang]||['Continue on desktop','Send a YouTube or Vimeo link to Rallycut on your computer.','Share desktop link','Desktop link copied']
   el('yt').before(el('drop'))
   document.querySelector('#yt h2 label').textContent=heading
   const help=document.createElement('small')

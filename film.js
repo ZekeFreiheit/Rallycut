@@ -7,11 +7,26 @@ const labels=({
  ja:['集中モード','前のラリー','次のラリー'],ko:['집중 모드','이전 랠리','다음 랠리'],
  'zh-CN':['沉浸播放','上一组回合','下一组回合'],'zh-Hant':['沉浸播放','上一組回合','下一組回合']
 })[lang]||['Cinema mode','Previous rallies','Next rallies']
-if(lang==='en'){
- const accent=document.createElement('em')
- accent.textContent='Highlights'
- title.replaceChildren('Your volleyball ',accent)
+const homeCopy={
+ en:['Your volleyball','Highlights','Keep the epic saves. Cut the water breaks.','OR','Video file','Drop a video here','Nice play!','Highlights'],
+ 'zh-CN':['你的排球','高光时刻','神救球值得回放，捡球就算了。','或','本地视频','把视频拖到这里','好球！','高光集锦'],
+ 'zh-Hant':['你的排球','精彩瞬間','神救球值得重播，撿球就跳過吧。','或','本機影片','將影片拖到這裡','好球！','精彩集錦'],
+ ja:['バレーの','ハイライト','スーパーセーブは何度でも。球拾いはカット。','または','動画ファイル','ここに動画をドロップ','ナイスプレー！','ハイライト'],
+ ko:['나의 배구','하이라이트','멋진 디그는 다시 보고, 공 주우러 가는 시간은 건너뛰세요.','또는','동영상 파일','여기에 동영상 놓기','나이스 플레이!','하이라이트']
 }
+const [lead,highlight,tagline,or,fileTitle,dropHint,cheer,issue]=homeCopy[lang]||homeCopy.en
+const accent=document.createElement('em')
+accent.textContent=highlight
+title.replaceChildren(lead+' ',accent)
+title.nextElementSibling.textContent=tagline
+document.querySelector('.issue').textContent='VOL. 01　 /　 '+issue
+document.querySelector('.cover i').textContent=cheer
+document.querySelector('#drop h2').textContent=fileTitle
+document.querySelector('#hint .desktop').textContent=dropHint
+const divider=document.createElement('div')
+divider.className='sourceDivider'
+divider.textContent=or
+document.querySelector('.sources').firstElementChild.after(divider)
 ;['cinema','prevClip','nextClip'].forEach((id,i)=>{
  by(id).setAttribute('aria-label',labels[i])
  by(id).title=labels[i]
