@@ -23,7 +23,7 @@ document.querySelector('#drop label').setAttribute('aria-label',words[0])
 document.querySelector('#yt h2 label').textContent=words[1]
 url.placeholder=words[2]
 button.textContent=words[3]
-if(location.origin!=='http://127.0.0.1:8765'){
+if(!['http://127.0.0.1:8765','http://127.0.0.1:8766'].includes(location.origin)){
  const [message,action]=({
  ja:['YouTubeの動画を取り込むには、パソコンでRallycutを起動してください。','設定手順を見る'],
  ko:['YouTube 영상을 가져오려면 컴퓨터에서 Rallycut을 실행하세요.','설치 방법 보기'],
@@ -50,6 +50,16 @@ if(location.origin!=='http://127.0.0.1:8765'){
  }
  return
 }
+const quality=document.createElement('select')
+quality.setAttribute('aria-label','YouTube import and export resolution')
+const modes=({ja:['高速','高画質'],ko:['빠르게','고화질'],'zh-CN':['快速','高清'],'zh-Hant':['快速','高畫質']})[document.documentElement.lang]||['Fast','Sharper']
+quality.add(new Option(modes[0]+' · 360–480p','fast/'))
+quality.add(new Option(modes[1]+' · 720p',''))
+quality.style.cssText='background:#111933;color:white;border:1px solid #ffbf62;border-radius:8px;padding:5px 8px;font-size:13px;appearance:auto'
+const label=document.createElement('label')
+label.style.cssText='display:flex;justify-content:center;align-items:center;gap:10px;margin:4px 0 10px;font-size:14px'
+label.append('YouTube · MP4',quality)
+el('courtFoot').prepend(label)
 const incoming=location.hash.match(/^#youtube=([a-zA-Z0-9_-]{11})$/)
 if(incoming){
  url.value='https://www.youtube.com/watch?v='+incoming[1]
@@ -61,14 +71,21 @@ el('yt').onsubmit=async event=>{
  let id
  try{id=youtubeLink(url.value.trim())}catch{status.textContent=words[4];return}
  if(button.disabled)return
- button.disabled=url.disabled=el('pick').disabled=true
+ quality.disabled=button.disabled=url.disabled=el('pick').disabled=true
  button.textContent=words[5]
  const began=Date.now()
- function update(){status.textContent=words[6].replace('{s}',Math.floor((Date.now()-began)/1000))}
+ let bytes=0,done=false
+ async function update(){
+  status.textContent=words[6].replace('{s}',Math.floor((Date.now()-began)/1000))+(bytes?' · '+(bytes/1000000).toFixed(1)+' MB':'')
+  try{
+   const progress=await fetch('/progress',{headers:{'X-Rallycut':'1'}})
+   if(progress.ok&&!done)bytes=Number(await progress.text())
+  }catch{}
+ }
  update()
  const timer=setInterval(update,1000)
  try{
- const res=await fetch('/import/'+id,{method:'POST'})
+ const res=await fetch('/import/'+quality.value+id,{method:'POST'})
  if(!res.ok){
  status.textContent=res.status===409?words[7]:words[8]
  return
@@ -81,8 +98,8 @@ el('yt').onsubmit=async event=>{
  el('file').dispatchEvent(new Event('change'))
  }catch{status.textContent=words[10]}
  finally{
- clearInterval(timer)
- button.disabled=url.disabled=el('pick').disabled=false
+ done=true;clearInterval(timer)
+ quality.disabled=button.disabled=url.disabled=el('pick').disabled=false
  button.textContent=words[3]
  }
 }

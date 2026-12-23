@@ -18,6 +18,10 @@ python3 -m venv .venv
 
 With the server running, paste a YouTube link in the public site’s link tile and choose **Open in local app**. Confirm with **Analyze**. Alternatively, open [Rallycut locally](http://127.0.0.1:8765/) and paste a public YouTube link. Choose **Analyze**. Only use videos you have permission to download. The local server contacts YouTube and temporarily stores the full video. Allow enough space for the download and conversion. Private, restricted or live videos may fail. Press Ctrl+C to stop the server.
 
+### Import speed and quality
+
+Fast prefers a combined MP4 stream up to 480p. Sharper requests video up to 720p with separate audio when available. If the preferred format is unavailable, the importer tries another compatible stream. Export resolution depends on the imported file. Choose Sharper before analysis if you need more detail. The full video downloads before analysis begins. A local MP4 skips this step.
+
 ## Credits
 
 Rallycut adapts [VolleyFlow 0.20.0](https://volleyflow-cgge.netlify.app/) by SueMarsR with a new interface, Japanese and Korean translations and local YouTube import. The original MITNC-1.0 terms, including Section 2, apply to this derivative. See [license and third-party notices](LICENSE). The optional importer uses yt-dlp and imageio-ffmpeg.
