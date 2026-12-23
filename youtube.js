@@ -30,17 +30,31 @@ if(location.origin!=='http://127.0.0.1:8765'){
  'zh-CN':['导入 YouTube 视频需要在电脑上运行 Rallycut。','查看安装说明'],
  'zh-Hant':['匯入 YouTube 影片需要在電腦上執行 Rallycut。','查看安裝說明']
  })[document.documentElement.lang]||['Run Rallycut on your computer to import public YouTube videos.','View setup guide']
- const note=document.createElement('span')
- note.textContent=message
- note.style.cssText='grid-column:1/-1;min-height:54px;margin-bottom:14px;color:var(--sub)'
- url.replaceWith(note)
- const link=document.createElement('a')
- link.id='ytAnalyze'
- link.className='primary'
- link.textContent=action+' ↗'
- link.href='https://github.com/ZekeFreiheit/Rallycut#user-content-import-a-public-youtube-video'
- button.replaceWith(link)
+ const guide=document.createElement('a')
+ guide.href='https://github.com/ZekeFreiheit/Rallycut#import-a-public-youtube-video'
+ guide.textContent=action+' ↗'
+ guide.target='_blank'
+ guide.rel='noopener'
+ guide.style.cssText='min-height:24px;margin-left:5px'
+ const note=document.createElement('small')
+ note.style.cssText='grid-column:1/-1;margin-top:8px;color:var(--sub)'
+ note.append(message,' ',guide)
+ el('yt').append(note)
+ button.textContent=({ja:'ローカルで開く ↗',ko:'로컬 앱에서 열기 ↗','zh-CN':'在本机打开 ↗','zh-Hant':'在本機開啟 ↗'})[document.documentElement.lang]||'Open in local app ↗'
+ el('yt').onsubmit=event=>{
+  event.preventDefault()
+  let id
+  try{id=youtubeLink(url.value.trim())}catch{status.textContent=words[4];return}
+  status.textContent=message
+  window.open('http://127.0.0.1:8765/#youtube='+id,'_blank','noopener,noreferrer')
+ }
  return
+}
+const incoming=location.hash.match(/^#youtube=([a-zA-Z0-9_-]{11})$/)
+if(incoming){
+ url.value='https://www.youtube.com/watch?v='+incoming[1]
+ history.replaceState(null,'',location.pathname+location.search)
+ button.focus()
 }
 el('yt').onsubmit=async event=>{
  event.preventDefault()
@@ -61,7 +75,7 @@ el('yt').onsubmit=async event=>{
  }
  const blob=await res.blob()
  const data=new DataTransfer()
- data.items.add(new File([blob],id+'.mp4',{type:'video/mp4'}))
+ data.items.add(new File([blob],id+'.mp4',{type:'video/mp4',lastModified:0}))
  el('file').files=data.files
  status.textContent=words[9]
  el('file').dispatchEvent(new Event('change'))
@@ -70,6 +84,150 @@ el('yt').onsubmit=async event=>{
  clearInterval(timer)
  button.disabled=url.disabled=el('pick').disabled=false
  button.textContent=words[3]
+ }
+}
+})()
+
+;(()=>{
+const $=id=>document.getElementById('rs'+id)
+const codes={Serve:['Ace','In','Error'],Receive:['3','2','1','0'],Set:['Assist','Error'],Attack:['Killed','Defended','Blocked','Error'],Block:['Solo','Assist','Touch','Error'],Dig:['Up','Error']}
+const columns='Player SA SE SAtt Serve% Rec RE PassPts PassAvg Ast BHE K AE Att Hit% BS BA BE Dig PTS'.split(' ')
+function score(name,events){
+ const count=(a,o)=>events.filter(e=>e.action===a&&(o===undefined||e.outcome===o)).length
+ const ratio=(a,b,p=false)=>b?(a/b*(p?100:1)).toFixed(p?1:2)+(p?'%':''):'—'
+ const sa=count('Serve','Ace'),se=count('Serve','Error'),serves=count('Serve')
+ const rec=count('Receive'),pass=events.reduce((n,e)=>n+(e.action==='Receive'?Number(e.outcome):0),0)
+ const k=count('Attack','Killed'),ae=count('Attack','Error')+count('Attack','Blocked'),att=count('Attack')
+ const bs=count('Block','Solo'),ba=count('Block','Assist')
+ return [name,sa,se,serves,ratio(serves-se,serves,true),rec,count('Receive','0'),pass,ratio(pass,rec),count('Set','Assist'),count('Set','Error'),k,ae,att,ratio(k-ae,att,true),bs,ba,count('Block','Error'),count('Dig','Up'),k+sa+bs+ba/2]
+}
+const lang=document.documentElement.lang
+const words=({
+ ja:'自動集計|選手名を編集|選手|セット|全セット|ラリー|確認|記録|チーム|プレー|候補を確認し、選手と結果を指定してください。選手別の成績は記録したプレーから計算します。|候補|削除',
+ ko:'자동 통계|선수 이름 편집|선수|세트|전체 세트|랠리|검토|기록|팀|플레이|후보를 검토하고 선수와 결과를 선택하세요. 기록한 플레이로 선수 통계를 계산합니다.|후보|삭제',
+ 'zh-CN':'自动统计|编辑球员姓名|球员|局|全部局|回合|查看|记录|全队|动作|请确认候选动作并选择球员和结果。球员统计按已记录的动作计算。|候选|删除',
+ 'zh-Hant':'自動統計|編輯球員姓名|球員|局|全部局|回合|查看|記錄|全隊|動作|請確認候選動作並選擇球員和結果。球員統計依記錄計算。|候選|刪除'
+}[lang]||'Auto stats|Edit player names|Player|Set|All sets|Rallies|Review|Log action|Team|actions|Review suggested contacts. Choose a player and outcome for each action. Only logged actions count toward player stats.|suggested|Remove').split('|')
+$('').querySelector('summary').firstChild.textContent=words[0]+' '
+$('Roster').textContent=words[1]
+$('Play').textContent='▶ '+words[6]
+$('Add').textContent='+ '+words[7]
+$('Note').textContent=words[10]
+$('Info').textContent='Hit% = (K − AE) / Att · PTS = K + SA + BS + ½ BA'
+const fill=(key,items)=>$(key).replaceChildren(...items.map((v,i)=>new Option(v,i)))
+const sets=Array.from({length:5},(_,i)=>words[3]+' '+(i+1))
+fill('Set',sets)
+fill('Filter',[words[4],...sets])
+const actions=Object.keys(codes)
+fill('Action',actions)
+const action=()=>actions[+$('Action').value]
+function outcomes(){
+ fill('Outcome',codes[action()])
+ $('Outcome').selectedIndex=-1
+ $('Add').disabled=true
+}
+$('Action').onchange=outcomes
+$('Outcome').onchange=()=>{$('Add').disabled=$('Outcome').selectedIndex<0}
+let names,events,key,clips=[],rows=[],fallback
+const display=i=>names[i].trim()||words[2]+' '+(i+1)
+const clock=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')
+function save(){
+ try{localStorage.setItem(key,JSON.stringify({names,events}))}
+ catch{$('Save').textContent='Browser storage unavailable. Export CSV before leaving.'}
+}
+function roster(){
+ const i=$('Player').selectedIndex
+ fill('Player',names.map((_,j)=>(j+1)+' · '+display(j)))
+ $('Player').selectedIndex=Math.max(0,i)
+}
+function render(){
+ const f=+$('Filter').value
+ const list=events.filter(e=>!f||e.set===f)
+ rows=[columns,...names.map((_,i)=>score(display(i),list.filter(e=>e.player===i))),score(words[8],list)]
+ $('Count').textContent=list.length+' '+words[9]
+ const table=$('Table')
+ table.replaceChildren()
+ const head=table.createTHead(),body=table.createTBody()
+ rows.forEach((r,i)=>{
+  const tr=(i?body:head).insertRow()
+  for(const value of r){
+   const cell=document.createElement(i?'td':'th')
+   cell.textContent=value
+   tr.append(cell)
+  }
+ })
+ $('Entries').replaceChildren(...list.slice().reverse().map(e=>{
+  const line=document.createElement('div'),remove=document.createElement('button')
+  line.className='entry'
+  line.textContent=sets[e.set-1]+' · '+clock(e.time)+' · '+display(e.player)+' · '+e.action+' / '+e.outcome
+  remove.textContent='×'
+  remove.title=words[12]
+  remove.onclick=()=>{events.splice(events.indexOf(e),1);save();render()}
+  line.append(remove)
+  return line
+ }))
+}
+$('Filter').onchange=render
+function suggest(){
+ const c=clips[+$('Clip').value]
+ $('Action').selectedIndex=c?.hit?.kind==='spike'?3:c?.hit?.kind==='pass'?1:0
+ outcomes()
+}
+$('Clip').onchange=suggest
+$('Play').onclick=()=>{
+ const c=clips[+$('Clip').value],v=document.getElementById('video')
+ if(!c)return
+ v.currentTime=Math.max(c.start,(c.hit?.time??c.start)-1.5)
+ v.play().catch(()=>{})
+}
+$('Add').onclick=()=>{
+ const c=clips[+$('Clip').value]
+ if(!c||$('Outcome').selectedIndex<0)return
+ const v=document.getElementById('video')
+ const time=v.currentTime>=c.start&&v.currentTime<c.end?v.currentTime:c.hit?.time??c.start
+ events.push({set:1+ +$('Set').value,player:+$('Player').value,action:action(),outcome:codes[action()][+$('Outcome').value],time})
+ $('Filter').value=$('Filter').value==='0'?'0':String(+$('Set').value+1)
+ save();render();outcomes()
+}
+function download(label,data){
+ const csv=data.map(row=>row.map(v=>'"'+String(v).replace(/^([\s]*[=+@-])/,"'$1").replaceAll('"','""')+'"').join(',')).join('\r\n')
+ const a=document.createElement('a')
+ a.href=URL.createObjectURL(new Blob(['\uFEFF',csv],{type:'text/csv;charset=utf-8'}))
+ a.download='Rallycut-'+label+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)
+}
+$('CSV').onclick=()=>download('Stats-'+$('Filter').value,rows)
+$('Log').onclick=()=>download('Log',[['Set','Player','Action','Outcome','Seconds'],...events.map(e=>[e.set,display(e.player),e.action,e.outcome,e.time.toFixed(2)])])
+window.rallyStats={
+ load(file){
+  key='rallycut.stats.1:'+JSON.stringify([file.name,file.size,file.lastModified])
+  let data
+  try{data=JSON.parse(localStorage.getItem(key))}catch{}
+  names=data?.names??Array.from({length:10},(_,i)=>words[2]+' '+(i+1))
+  events=data?.events??[]
+  clips=[];fallback=false
+  $('Save').textContent=''
+  $('Set').selectedIndex=$('Filter').selectedIndex=0
+  $('Names').replaceChildren(...names.map((name,i)=>{
+   const input=document.createElement('input')
+   input.value=name;input.maxLength=40;input.placeholder=words[2]+' '+(i+1)
+   input.setAttribute('aria-label',input.placeholder)
+   input.oninput=()=>{names[i]=input.value;save();roster();render()}
+   return input
+  }))
+  roster();render();outcomes()
+ },
+ fallback(){fallback=true},
+ update(next){
+  if(!names)return
+  const prev=clips[+$('Clip').value]?.start
+  clips=next
+  const sec=clips.reduce((s,c)=>s+c.end-c.start,0)
+  $('Summary').textContent=words[5]+' '+(fallback?0:clips.length)+' · '+clock(sec)+' · '+clips.filter(c=>c.hit).length+' '+words[11]
+  fill('Clip',clips.map((c,i)=>'#'+(i+1)+' · '+clock(c.start)+' – '+clock(c.end)+(c.hit?' · '+c.hit.kind+' '+clock(c.hit.time):'')))
+  const idx=clips.findIndex(c=>c.start===prev)
+  $('Clip').selectedIndex=clips.length?Math.max(0,idx):-1
+  $('Play').disabled=!clips.length
+  if(idx<0)suggest()
  }
 }
 })()
