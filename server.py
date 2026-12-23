@@ -11,7 +11,7 @@ class Handler(SimpleHTTPRequestHandler):
     self.send_header('Cache-Control','no-store')
     super().end_headers()
  def send_head(self):
-    if self.path.split('?')[0] not in ('/','/index.html','/youtube.js'):
+    if self.path.split('?')[0] not in ('/','/index.html','/youtube.js','/court.css','/film.js'):
         return self.send_error(404)
     return super().send_head()
  def do_GET(self):

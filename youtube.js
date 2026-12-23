@@ -84,7 +84,7 @@ if(mobile||!['http://127.0.0.1:8765','http://127.0.0.1:8766'].includes(location.
   document.querySelector('#yt h2 label').textContent=heading
   const help=document.createElement('small')
   help.textContent=info
-  help.style.cssText='display:block;color:#dce5ff;margin:0 0 12px;font-size:14px;line-height:1.45'
+  help.style.cssText='display:block;color:var(--sub);margin:0 0 12px;font-size:14px;line-height:1.45'
   url.before(help)
   note.replaceChildren(guide)
   button.textContent=send
