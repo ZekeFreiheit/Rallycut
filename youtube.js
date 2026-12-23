@@ -31,7 +31,17 @@ const modes=({
  'zh-Hant':['更快','適合快速預覽','更清晰','適合社群分享']
 })[document.documentElement.lang]
 if(modes)quality.querySelectorAll('b,small').forEach((node,i)=>node.textContent=modes[i])
-const resolution=()=>el('yt').elements.resolution.value
+const choices=el('yt').elements.resolution
+const resolution=()=>choices.value
+const preferenceKey='rallycut.importQuality'
+function saveQuality(){
+ try{localStorage.setItem(preferenceKey,resolution())}catch{}
+}
+try{
+ const saved=localStorage.getItem(preferenceKey)
+ if(saved==='fast'||saved==='sharp')choices.value=saved
+}catch{}
+quality.addEventListener('change',saveQuality)
 if(!['http://127.0.0.1:8765','http://127.0.0.1:8766'].includes(location.origin)){
  const [message,action]=({
  ja:['YouTubeの動画を取り込むには、パソコンでRallycutを起動してください。','設定手順を見る'],
@@ -61,7 +71,10 @@ if(!['http://127.0.0.1:8765','http://127.0.0.1:8766'].includes(location.origin))
 }
 const incoming=location.hash.match(/^#youtube=([a-zA-Z0-9_-]{11})(?:&quality=(fast|sharp))?$/)
 if(incoming){
- el('yt').elements.resolution.value=incoming[2]||'fast'
+ if(incoming[2]){
+  choices.value=incoming[2]
+  saveQuality()
+ }
  url.value='https://www.youtube.com/watch?v='+incoming[1]
  history.replaceState(null,'',location.pathname+location.search)
  button.focus()
